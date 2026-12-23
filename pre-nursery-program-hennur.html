@@ -499,6 +499,10 @@
 
         <div class="form-card">
           <form id="lp-form">
+            <div class="form-extra" aria-hidden="true" style="position:absolute;left:-9999px;">
+              <label for="extra-notes">Leave this field empty</label>
+              <input id="extra-notes" name="extra_notes" type="text" tabindex="-1" autocomplete="off" />
+            </div>
             <div class="form-grid">
               <div class="field">
                 <label for="parentName">Parent's Name *</label>
@@ -634,6 +638,7 @@
     </div>
   </footer>
 
+  <script src="tracking.js"></script>
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzi_A12N-KEm-uwsSJiTIZmEblWXyimlIVC4Q73Pfrpn82rM3J-X22g8WT3LeZgSfJqag/exec';
 
@@ -744,6 +749,13 @@
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const formData = new FormData(form);
+        // Only bots fill the hidden "extra_notes" field, so nothing is sent.
+        if (formData.get('extra_notes')) {
+          formStatus.textContent = 'Thank you! Our team will reach out shortly to confirm your visit.';
+          formStatus.className = 'form-status success';
+          form.reset();
+          return;
+        }
         const params = new URLSearchParams();
 
         params.append('parentName', formData.get('parentName') || '');
@@ -779,8 +791,7 @@
           formStatus.textContent = 'Thank you! Our team will reach out shortly to confirm your visit.';
           formStatus.className = 'form-status success';
           form.reset();
-          if (typeof fbq !== 'undefined') fbq('track', 'Lead');
-          if (typeof gtag !== 'undefined') gtag('event', 'conversion', { 'send_to': 'AW-18223381052/bMoxCInryrscELz0yvFD' });
+          trackEnquiry(params.get('programme'));
         } catch (error) {
           formStatus.textContent = 'Something went wrong. Please try again or WhatsApp us at 81056 57664.';
           formStatus.className = 'form-status error';

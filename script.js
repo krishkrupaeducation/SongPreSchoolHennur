@@ -1,25 +1,20 @@
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzi_A12N-KEm-uwsSJiTIZmEblWXyimlIVC4Q73Pfrpn82rM3J-X22g8WT3LeZgSfJqag/exec';
 
 // HERO CAROUSEL
-// To add photos: put them in assets/hero/ named hero-2, hero-3, ... hero-12.
-// Any of these endings works: .jpg .jpeg .png .webp (upper or lower case, e.g. hero-6.JPG).
-// Any number that doesn't exist yet is skipped automatically, so you can add photos one at a time.
+// To add a photo: put it in assets/hero/ and add a line below with its exact file name.
 // Recommended: landscape, 1600 x 1200 px, under 300 KB each.
-// Write a short, true description for each photo below (it helps Google and screen readers).
+// Write a short, true description of what the photo shows (it helps Google and screen readers).
 const HERO_FOLDER = 'assets/hero/';
-const HERO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG', 'WEBP'];
 const HERO_PHOTOS = [
-  { name: 'hero-2',  alt: 'Children learning in a classroom at S.O.N.G. Preschool Hennur' },
-  { name: 'hero-3',  alt: 'Play-based learning activity at S.O.N.G. Preschool, Kalyan Nagar' },
-  { name: 'hero-4',  alt: 'Toddler playgroup corner at S.O.N.G. Preschool Hennur' },
-  { name: 'hero-5',  alt: 'Montessori materials at S.O.N.G. Preschool Hennur' },
-  { name: 'hero-6',  alt: 'Art and craft activity at S.O.N.G. Preschool Bangalore' },
-  { name: 'hero-7',  alt: 'Daycare rest and reading area at S.O.N.G. Hennur' },
-  { name: 'hero-8',  alt: 'Outdoor play area at S.O.N.G. Preschool Hennur' },
-  { name: 'hero-9',  alt: 'Celebration day at S.O.N.G. Preschool Hennur' },
-  { name: 'hero-10', alt: 'Activity time at S.O.N.G. Preschool Hennur' },
-  { name: 'hero-11', alt: 'Learning space at S.O.N.G. Preschool Hennur' },
-  { name: 'hero-12', alt: 'Children at play at S.O.N.G. Preschool Hennur' }
+  { file: 'hero-2.jpeg', alt: 'Front gate and building of S.O.N.G. Preschool & Daycare in Hennur Gardens' },
+  { file: 'hero-3.jpeg', alt: 'Waiting area with chairs and a mascot wall at S.O.N.G. Preschool Hennur' },
+  { file: 'hero-4.jpeg', alt: 'Reception and meeting area at S.O.N.G. Preschool Hennur' },
+  { file: 'hero-5.jpeg', alt: 'Outdoor play area with slides and ride-on toys at S.O.N.G. Preschool Hennur' },
+  { file: 'hero-6.jpg', alt: 'Reading corner with books and cushions at S.O.N.G. Preschool Hennur' },
+  { file: 'hero-7.jpg', alt: 'Classroom with a tree wall, play kitchen and rocking toy at S.O.N.G. Preschool Hennur' },
+  { file: 'hero-8.jpg', alt: 'Indoor play room with a ball pit at S.O.N.G. Preschool Hennur' },
+  { file: 'hero-9.jpg', alt: 'Indoor gym room with climbing and movement equipment at S.O.N.G. Preschool Hennur' },
+  { file: 'hero-10.jpg', alt: 'Classroom with a wooden table and calendar at S.O.N.G. Preschool Hennur' }
 ];
 
 (function initHeroCarousel() {
@@ -84,25 +79,19 @@ const HERO_PHOTOS = [
     x0 = null;
   });
 
-  // Load extra photos only after the page has finished loading, keep the ones that exist, in order.
-  // For each photo, try each file ending in turn and keep the first one that exists.
-  function findPhoto(p) {
+  // Load extra photos only after the page has finished loading. Skip any that fail to load.
+  function loadPhoto(p) {
     return new Promise(res => {
-      let i = 0;
-      const tryNext = () => {
-        if (i >= HERO_EXTENSIONS.length) return res(null);
-        const src = HERO_FOLDER + p.name + '.' + HERO_EXTENSIONS[i++];
-        const img = new Image();
-        img.onload = () => res({ src, alt: p.alt });
-        img.onerror = tryNext;
-        img.src = src;
-      };
-      tryNext();
+      const src = HERO_FOLDER + p.file;
+      const img = new Image();
+      img.onload = () => res({ src, alt: p.alt });
+      img.onerror = () => res(null);
+      img.src = src;
     });
   }
 
   function loadExtras() {
-    Promise.all(HERO_PHOTOS.map(findPhoto)).then(found => {
+    Promise.all(HERO_PHOTOS.map(loadPhoto)).then(found => {
       found.filter(Boolean).forEach(p => {
         const fig = document.createElement('figure');
         fig.className = 'hero-slide';
@@ -125,7 +114,7 @@ document.querySelectorAll('.tab-button[data-tab]').forEach((button) => {
   button.addEventListener('click', () => {
     const key = button.dataset.tab;
     document.querySelectorAll('.tab-button[data-tab]').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('#tab-about, #tab-trust').forEach(p => p.classList.remove('active'));
     button.classList.add('active');
     document.getElementById('tab-' + key).classList.add('active');
   });
@@ -291,8 +280,15 @@ if (form) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const formData = new FormData(form);
+    // Only bots fill the hidden "extra_notes" field, so nothing is sent.
+    if (formData.get('extra_notes')) {
+      formStatus.textContent = 'Thank you. Our team will contact you shortly.';
+      formStatus.className = 'form-status success';
+      form.reset();
+      return;
+    }
     const params = new URLSearchParams();
-    ['childName','childDOB','parentName','email','phone','area','programme','message'].forEach(k => params.append(k, formData.get(k) || ''));
+    ['childName','childDOB','parentName','email','phone','area','programme'].forEach(k => params.append(k, formData.get(k) || ''));
     params.append('message', formData.get('message') || 'Hi, please contact me as I would like to know more about your centre.');
     params.append('page_url', window.location.href);
     params.append('user_agent', navigator.userAgent);
@@ -305,12 +301,12 @@ if (form) {
     submitBtn.textContent = 'Submitting...';
 
     try {
-      await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
+      const response = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
+      if (!response.ok) throw new Error('Enquiry was not accepted');
       formStatus.textContent = 'Thank you. Our team will contact you shortly.';
       formStatus.className = 'form-status success';
       form.reset();
-      if (typeof fbq !== 'undefined') fbq('track', 'Lead');
-      if (typeof gtag !== 'undefined') gtag('event', 'conversion', {'send_to': 'AW-18223381052/bMoxCInryrscELz0yvFD'});
+      trackEnquiry(params.get('programme'));
     } catch (error) {
       formStatus.textContent = 'Something went wrong. Please try again or contact us on WhatsApp.';
       formStatus.className = 'form-status error';
